@@ -1,12 +1,24 @@
 {
  "above": [
   {
+   "author": "J\u00e9r\u00f4me",
+   "date": "2026-11-30T12:55:27+01:00",
+   "filtered": "4de1738d8c06f97ca4a80b4e68991acad3265ba7",
+   "in_master": false,
+   "in_release": false,
+   "new": true,
+   "pr": 414,
+   "subject": "webui, devicetypes: add support for the JP-HB homebrew devices (#414)",
+   "upstream": "713f0116a39a0450030b8a374718cbcd8b45c909",
+   "url": "https://github.com/OpenCCU/OpenCCU-Base/commit/713f0116a39a0450030b8a374718cbcd8b45c909"
+  },
+  {
    "author": "Jens Maus",
    "date": "2026-11-21T17:51:46+01:00",
    "filtered": "46ae19acba44b5c0e38bc4e971fff4a582e59dcb",
    "in_master": true,
    "in_release": false,
-   "new": true,
+   "new": false,
    "pr": 402,
    "subject": "ci: check that every new changelog entry links its change (#402)",
    "upstream": "3901a49a1e1bed26376eca3b315185c689c71a42",
@@ -19,16 +31,16 @@
   "subject": "release: 3.89.14 (#400)",
   "url": "https://github.com/OpenCCU/OpenCCU-Base/commit/44bf79b5ff01be9a20cbf8e2763dc08964e59157"
  },
- "filtered_commits": 466,
- "generated": "2026-11-30 08:45 UTC",
+ "filtered_commits": 467,
+ "generated": "2026-11-30 16:53 UTC",
  "lite": "57b929708dc8b37425c2e5d0a6137a05650c41b2",
  "openccu": {
   "master": {
    "commit": "863e01d10ad71a0b3a21aced0446c3b137d7abf4",
    "name": "OpenCCU master",
-   "openccu": "cfb8ff199308113c0a9c842bfbeee88d6d4a9cb5",
+   "openccu": "0a258c04046e5964ea0b964b5760c438a102d8fe",
    "pin": "863e01d10ad71a0b3a21aced0446c3b137d7abf4",
-   "url": "https://github.com/OpenCCU/OpenCCU/commit/cfb8ff199308113c0a9c842bfbeee88d6d4a9cb5"
+   "url": "https://github.com/OpenCCU/OpenCCU/commit/0a258c04046e5964ea0b964b5760c438a102d8fe"
   },
   "release": {
    "commit": "44bf79b5ff01be9a20cbf8e2763dc08964e59157",
@@ -40,5 +52,5 @@
  },
  "paths_commit": "753a2946d19ded8fd32556f86c27a2e87576bd17",
  "skipped_below": 0,
- "upstream_main": "863e01d10ad71a0b3a21aced0446c3b137d7abf4"
+ "upstream_main": "713f0116a39a0450030b8a374718cbcd8b45c909"
 }
