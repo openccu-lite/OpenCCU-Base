@@ -32,15 +32,15 @@
   "url": "https://github.com/OpenCCU/OpenCCU-Base/commit/44bf79b5ff01be9a20cbf8e2763dc08964e59157"
  },
  "filtered_commits": 467,
- "generated": "2026-12-04 20:52 UTC",
+ "generated": "2026-12-05 08:06 UTC",
  "lite": "57b929708dc8b37425c2e5d0a6137a05650c41b2",
  "openccu": {
   "master": {
-   "commit": "6f8a83e73f6767b0b78aa21948cbd2743d7d81f7",
+   "commit": "dbc2bcbf0664002b94b78f0ebf0055ed19e4afd5",
    "name": "OpenCCU master",
-   "openccu": "11e468ca1c517cfbfff94fd5dff265b8c6ffc14c",
-   "pin": "6f8a83e73f6767b0b78aa21948cbd2743d7d81f7",
-   "url": "https://github.com/OpenCCU/OpenCCU/commit/11e468ca1c517cfbfff94fd5dff265b8c6ffc14c"
+   "openccu": "97a61585b4ffe65329db51cc1e3b5dfe2114411c",
+   "pin": "dbc2bcbf0664002b94b78f0ebf0055ed19e4afd5",
+   "url": "https://github.com/OpenCCU/OpenCCU/commit/97a61585b4ffe65329db51cc1e3b5dfe2114411c"
   },
   "release": {
    "commit": "44bf79b5ff01be9a20cbf8e2763dc08964e59157",
@@ -52,5 +52,5 @@
  },
  "paths_commit": "753a2946d19ded8fd32556f86c27a2e87576bd17",
  "skipped_below": 0,
- "upstream_main": "c28a8f20751e901fe798821ced8bf6d89698b0f4"
+ "upstream_main": "dbc2bcbf0664002b94b78f0ebf0055ed19e4afd5"
 }
