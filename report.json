@@ -1,46 +1,21 @@
 {
- "above": [
-  {
-   "author": "J\u00e9r\u00f4me",
-   "date": "2026-11-30T12:55:27+01:00",
-   "filtered": "4de1738d8c06f97ca4a80b4e68991acad3265ba7",
-   "in_master": true,
-   "in_release": false,
-   "new": true,
-   "pr": 414,
-   "subject": "webui, devicetypes: add support for the JP-HB homebrew devices (#414)",
-   "upstream": "713f0116a39a0450030b8a374718cbcd8b45c909",
-   "url": "https://github.com/OpenCCU/OpenCCU-Base/commit/713f0116a39a0450030b8a374718cbcd8b45c909"
-  },
-  {
-   "author": "Jens Maus",
-   "date": "2026-11-21T17:51:46+01:00",
-   "filtered": "46ae19acba44b5c0e38bc4e971fff4a582e59dcb",
-   "in_master": true,
-   "in_release": false,
-   "new": false,
-   "pr": 402,
-   "subject": "ci: check that every new changelog entry links its change (#402)",
-   "upstream": "3901a49a1e1bed26376eca3b315185c689c71a42",
-   "url": "https://github.com/OpenCCU/OpenCCU-Base/commit/3901a49a1e1bed26376eca3b315185c689c71a42"
-  }
- ],
+ "above": [],
  "boundary": {
-  "date": "2026-11-21T11:27:54+01:00",
-  "sha": "44bf79b5ff01be9a20cbf8e2763dc08964e59157",
-  "subject": "release: 3.89.14 (#400)",
-  "url": "https://github.com/OpenCCU/OpenCCU-Base/commit/44bf79b5ff01be9a20cbf8e2763dc08964e59157"
+  "date": "2026-12-06T22:48:26+01:00",
+  "sha": "f737a4ca0b86566aa0ec03292e261fc58415e34b",
+  "subject": "ReGaHss: update binaries to R1.00.0388.0282 (#476)",
+  "url": "https://github.com/OpenCCU/OpenCCU-Base/commit/f737a4ca0b86566aa0ec03292e261fc58415e34b"
  },
  "filtered_commits": 467,
- "generated": "2026-12-07 06:34 UTC",
- "lite": "57b929708dc8b37425c2e5d0a6137a05650c41b2",
+ "generated": "2026-12-07 15:09 UTC",
+ "lite": "a7eb2279b70535075950e509724ea776e3c0b4f9",
  "openccu": {
   "master": {
    "commit": "f737a4ca0b86566aa0ec03292e261fc58415e34b",
    "name": "OpenCCU master",
-   "openccu": "ab1e4b0c7f06cae9166ae75a140bc63b29ad8753",
+   "openccu": "c6b57a0d75b77c89a569f916ecd786c3ee9e43f2",
    "pin": "f737a4ca0b86566aa0ec03292e261fc58415e34b",
-   "url": "https://github.com/OpenCCU/OpenCCU/commit/ab1e4b0c7f06cae9166ae75a140bc63b29ad8753"
+   "url": "https://github.com/OpenCCU/OpenCCU/commit/c6b57a0d75b77c89a569f916ecd786c3ee9e43f2"
   },
   "release": {
    "commit": "44bf79b5ff01be9a20cbf8e2763dc08964e59157",
