@@ -943,7 +943,7 @@ proc put_channel_parameters {} {
       set ch_PARAMIDS $paramids
       global ch_ps ch_ps_descr
       array_clear ch_ps
-      array set ch_ps [xmlrpc $iface_url($iface) getParamset [list string $ch_address] [list string MASTER]]
+      array set ch_ps [decode_paramset $iface [xmlrpc $iface_url($iface) getParamset [list string $ch_address] [list string MASTER]]]
       array_clear ch_ps_descr
       array set ch_ps_descr [xmlrpc $iface_url($iface) getParamsetDescription [list string $ch_address] [list string MASTER]]
     }
@@ -975,6 +975,7 @@ proc put_channel_parameters {} {
         || ([string equal $ch_paramid "dw_controller_color_virt_ch_master"] == 1)
         || ([string equal $ch_paramid "dw_controller_brightness_ch_master"] == 1)
         || ([string equal $ch_paramid "dw_controller_brightness_virt_ch_master"] == 1)
+        || ([string equal $ch_paramid "hb_sw_tp_ch_master"] == 1)
         } {
          setInternalDeviceKey $ch_paramid
         }
@@ -993,7 +994,10 @@ proc put_channel_parameters {} {
         global receiver_address sender_address dev_descr_sender 
         set sender_address $ch_address
         set receiver_address $ch_address
-        incr counter
+        # number the elements of the internal keys with the channel number
+        # like setInternalDeviceKey does: SaveDeviceParameters() looks for
+        # chInternalPeers_<channel number>
+        set counter [lindex [split $ch_descr(ADDRESS) ":"] 1]
         
         # internal key unlocked in xml-file?
         if {![catch {array set intKey [xmlrpc $iface_url($iface) getParamset [list string $dev_descr(ADDRESS)] [list string MASTER]]}]} {
@@ -1224,7 +1228,7 @@ proc put_channel_parameters {} {
     # Due to performance reasons we spare the MULTI_MODE_INPUT_TRANSMITTER at this point
     if {(! [string equal $ch_descr(TYPE) "MULTI_MODE_INPUT_TRANSMITTER"]) } {
       puts "<script type='text/javascript'>"
-        puts "var ext = getExtendedDescription(\{\"deviceType\" : \"$ch_descr(PARENT_TYPE)\", \"channelType\" : \"$ch_descr(TYPE)\" ,\"channelIndex\" : \"$ch_descr(INDEX)\", \"channelAddress\" : \"$ch_descr(ADDRESS)\" \});"
+        puts "var ext = getExtendedDescription(\{\"deviceType\" : \"$ch_descr(PARENT_TYPE)\", \"channelType\" : \"$ch_descr(TYPE)\" ,\"channelIndex\" : \"$ch_descr(INDEX)\", \"channelAddress\" : \"$ch_descr(ADDRESS)\", \"isVisible\" : [expr {($ch_descr(FLAGS) & 1) ? "true" : "false"}] \});"
         puts "jQuery(\"#chDescr_$ch_descr(INDEX)\").html(\"<br/><br/>\" + ext);"
       puts "</script>"
     } else {
@@ -1568,7 +1572,7 @@ cgi_eval {
       set paramids [xmlrpc $iface_url($iface) getParamsetId $address MASTER]
       set dev_paramid [getExistingParamId $paramids]
       set dev_PARAMIDS $paramids
-      catch {array set dev_ps [xmlrpc $iface_url($iface) getParamset [list string $address] [list string MASTER]]}
+      catch {array set dev_ps [decode_paramset $iface [xmlrpc $iface_url($iface) getParamset [list string $address] [list string MASTER]]]}
       #==========
       
     } else {
@@ -1587,7 +1591,7 @@ cgi_eval {
       set paramids [xmlrpc $iface_url($iface) getParamsetId $address MASTER]
       set dev_paramid [getExistingParamId $paramids]
       set dev_PARAMIDS $paramids
-      array set dev_ps [xmlrpc $iface_url($iface) getParamset [list string $address] [list string MASTER]]
+      array set dev_ps [decode_paramset $iface [xmlrpc $iface_url($iface) getParamset [list string $address] [list string MASTER]]]
       #=====
 
       if {$with_group == 1} then {

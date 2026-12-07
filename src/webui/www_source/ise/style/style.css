@@ -72,7 +72,8 @@ input[type=checkbox], input[type=radio] {
   /* padding: 4px; */
 }
 
-.colorGradient {
+.colorGradient,
+#sessionInvalid a {
   /*background-image:url(/ise/img/gradientButton25px.png) !important;*/
   /*background-image: linear-gradient(to bottom, white 40%, gray) !important;*/
   background-image: var(--btnGradient) !important;
@@ -399,7 +400,8 @@ a img {
 }
 
 /* Standard-Button (z.B. Benutzernamen bei Login) */
-.Button {
+.Button,
+#sessionInvalid a {
   background-color: $_(clickable);
   /*background-image:url(/ise/img/gradientButton50px.png) !important;*/
   /*background-image: linear-gradient(to bottom, white 40%, gray) !important;*/
@@ -1523,6 +1525,35 @@ div.caption  { display: table-caption; }
   background-repeat: round;
   cursor: pointer;
   mix-blend-mode: darken;
+}
+
+/* Table rows sorted by dragging, see enableRowSort() in ise/js/functions.js:
+   handle, handle next to other controls, free place while dragging */
+.RowSortHandle
+{
+  display: inline-block;
+  width: 24px;
+  margin: 0 4px;
+  font-size: 20px;
+  line-height: 24px;
+  text-align: center;
+  vertical-align: middle;
+  color: $_(textColorB); /* black */
+  cursor: grab;
+  user-select: none;
+}
+
+.RowSortControls
+{
+  display: flex;
+  align-items: center;
+}
+
+tr.RowSortPlaceholder > td
+{
+  box-sizing: border-box;
+  background-color: $_(inactiveBackground);
+  border: 2px dashed $_(black); /* black */
 }
 
 .oLine

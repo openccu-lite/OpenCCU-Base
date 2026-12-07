@@ -11,6 +11,490 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0282 (2026-12-06)
+
+* the HTTP server (port 8183) and the XML-RPC server (port 31999) of
+  ReGaHss can be bound to one IPv4 address with the new setting
+  `BindAddress` in `rega.conf`, e.g. `BindAddress=127.0.0.1` to make them
+  reachable only from the CCU itself (the WebUI, the remote script and
+  XML-RPC access via lighttpd on ports 8181/1999 and the interface
+  processes connect via 127.0.0.1). Without the setting (or with
+  `0.0.0.0`) they listen at all addresses as before. An invalid address is
+  reported as error and 127.0.0.1 is used instead of all addresses. With
+  another address than 127.0.0.1 the interface processes get this address
+  for their events. The log shows the address and port of both servers.
+  ([#79](https://github.com/OpenCCU/ReGaHss/pull/79), cf.
+  [OpenCCU/OpenCCU#598](https://github.com/OpenCCU/OpenCCU/issues/598))
+* fix a program not being triggered by a value change right after it was
+  created or changed (e.g. a system variable set right after saving the
+  program) while other value changes were processed, e.g. those of a new
+  device: the thread processing the value changes updated its list of the
+  programs triggered by an object only before a number of value changes,
+  not between them.
+  ([#78](https://github.com/OpenCCU/ReGaHss/pull/78))
+* fix value changes being lost under load, e.g. the change of a system
+  variable not triggering its program: checking an event without waiting
+  (e.g. the stop event of a thread for each value change) waited for the
+  timer slack of the thread (about 50 µs) when the time was not over after
+  locking the mutex, so that the thread processing the value changes took
+  about 80 µs per value change only for this check. Many value changes in a
+  short time (e.g. a script setting a variable in a loop) overflowed its
+  buffer of 500 value changes and the oldest were lost ("Too high events
+  load. Losing elements in ValueEventRingBuffer!"). Checking an event
+  without waiting does not wait anymore.
+  ([#78](https://github.com/OpenCCU/ReGaHss/pull/78))
+
+## R1.00.0388.0281 (2026-12-04)
+
+* fix a crash (use after free) of `system.Exec()` waiting for its command:
+  the timer of its time limit calls its handler in a thread of its own,
+  first after 3 seconds and then every second, which could still use the
+  data of the command after `system.Exec()` had deleted it when the command
+  ended at the same time (e.g. `sleep 3`). Several scripts executing
+  `system.Exec()` at the same time (`ScriptVariableScope=local` with
+  `ProgramWorkerThreads` > 1) made it more likely. The handler now only
+  uses the data of the commands still running.
+  ([#76](https://github.com/OpenCCU/ReGaHss/pull/76))
+* fix `dom.ClientRemoveObjectIDs()` ending the script with an error: the
+  method was known, but not executed. It now removes the object IDs (also
+  `"sysvars"`) from a client of the long polling of value changes and
+  returns the number of object IDs removed. `dom.ClientAddObjectIDs()` now
+  returns the number of object IDs added, without the ones added already
+  (also `"sysvars"`, or an object ID given twice), it returned the number of
+  object IDs given. For an invalid client ID (e.g. after
+  `dom.ClientUnregisterPolling()`), `dom.ClientRegisteredIDArray()` returns
+  an empty ID array, `dom.ClientMaxResponseTime()`,
+  `dom.ClientMinResponseTime()` and `dom.ClientResponseDelayTime()` return
+  0 (get) or false (set); they returned the object `dom`. The client ID 0 is
+  no valid client any more for these methods.
+  (cf. [OpenCCU/OpenCCU#4856](https://github.com/OpenCCU/OpenCCU/issues/4856))
+
+## R1.00.0388.0280 (2026-12-04)
+
+* the time ranges of the time modules from sunrise or sunset can be limited
+  by times of the day: their begin and their end are not before
+  (`tm.CalStartEarliest(seconds)`, `tm.CalEndEarliest(seconds)`) or not
+  after (`tm.CalStartLatest(seconds)`, `tm.CalEndLatest(seconds)`) a time of
+  the day (0 to 86399 seconds, -1: none), e.g. "from 15 minutes before
+  sunrise, but not before 06:30, until sunset, but not after 22:00". The same
+  earliest and latest limit gives a fixed begin or end, e.g. "from sunset
+  until 23:00". `tm.CalEndAtSunrise(true)` lets a time range from sunrise end
+  at sunrise of the same day instead of sunset, e.g. "from 06:00 until 15
+  minutes after sunrise". The limits are times of the day of the sunrise or
+  sunset the time range starts from; the limits of the end of a time range
+  from sunset before 12:00 are on the next morning, the limits of its begin
+  before 12:00 are not used. A latest limit wins over an earliest one after
+  it, with a duration the limits of the end are not used. If the begin is
+  after the end due to the limits, there is no time range on that day, only
+  a point of time at the end. The limits are saved with the time module
+  (`calstartmin`, `calstartmax`, `calendmin`, `calendmax`, `calendsunrise`,
+  ignored by an earlier version).
+  (cf. [OpenCCU/OpenCCU#4828](https://github.com/OpenCCU/OpenCCU/issues/4828))
+* `DPEnumUsagePrograms()` of a system variable or data point and
+  `ChnEnumDPUsagePrograms()` of a channel also list the programs marked as
+  system internal. The WebUI shows the programs using a system variable, a
+  device or a channel with them ("Programme" in the system variables and
+  the device list, rooms and functions), so programs marked as system
+  internal were missing there. The usage counts (`DPUsageCount()`,
+  `ChnDPUsageCount()`) and the usage reported to the interface processes
+  still leave them out.
+  (cf. [OpenCCU/OpenCCU#657](https://github.com/OpenCCU/OpenCCU/issues/657))
+
+## R1.00.0388.0279 (2026-12-03)
+
+* execute the scripts of different programs at the same time with
+  `ScriptVariableScope=local` and worker threads of the programs
+  (`ProgramWorkerThreads` > 1): each script is then executed by a script
+  engine of its own, so that a script which takes long (e.g. one waiting
+  for `system.Exec()`) no longer delays the scripts of other programs,
+  alarms and mappings. The variables of a script are local to its
+  execution in this mode anyway; the session variables
+  (`system.SetSessionVar()`) are still shared by the scripts. A script
+  reading a system variable, changing the value and writing it back can
+  now be interrupted by a script of another program doing the same with
+  that system variable. With the default `ScriptVariableScope=global` the
+  scripts share their variables and are still executed one at a time, as
+  are the activities of one program.
+* terminate the commands scripts are waiting for with `system.Exec()` when
+  ReGaHss is stopped, and do not start new ones then. Before, the thread
+  executing such a script was cancelled after 5 seconds while it was still
+  waiting for the command, which continued to run. The scripts now end
+  and their threads with them, so that ReGaHss also stops faster.
+
+## R1.00.0388.0278 (2026-12-03)
+
+* add the setting `ProgramWorkerThreads` of `rega.conf`: the number of
+  threads executing the activities of the programs (1 to 16). With the
+  default 1 all activities of all programs are executed one after another
+  by one thread as before, so that an activity which takes long (e.g. a
+  script waiting for `system.Exec()` or for a device, or a device whose
+  interface process answers late) delays the activities of all other
+  programs, also their delayed ones. With more threads the activities of
+  a program are still executed one after another in their order, but an
+  activity taking long only delays the following activities of its own
+  program: the other programs go on setting their devices and system
+  variables meanwhile. The scripts of the programs are still executed one
+  at a time, as they share one script engine (and their variables with
+  `ScriptVariableScope=global`), so a script taking long still delays the
+  scripts of the other programs. Activities of different programs setting
+  the same device or system variable are executed one after another as
+  well, but no longer necessarily in the order they became due if one of
+  the programs is delayed.
+* log a warning when an activity of a program takes 3 seconds or longer
+  (`... took 5012 ms and delayed ...`), naming the program, to find the
+  programs which delay the others.
+* fix requests to an interface process (e.g. setting a device) waiting
+  forever if the process accepted the connection but did not answer (any
+  more), which blocked the calling thread, e.g. the one executing the
+  activities of all programs. They now give up when no (further) data of
+  the answer arrived for 120 seconds; the new setting
+  `XmlRpcClientTimeout` of `rega.conf` changes this time (in seconds, 0:
+  wait without limit as before).
+* improve the long polling of value changes by clients, e.g. integrations
+  of other systems getting the changes of system variables as soon as they
+  happen instead of polling all of them: a client registers with
+  `dom.ClientRegisterPolling()`, subscribes objects with
+  `dom.ClientAddObjectIDs()` and waits for their changes with
+  `dom.ClientPollData()`, which buffers the changes between two polls.
+  - up to 16 instead of 3 clients
+  - the ID of a client is random instead of 1 to 3, so that another script
+    cannot guess it, e.g. to poll or unregister the client
+  - the values are escaped for XML (a string with `<` or `&` made the
+    answer invalid), and each change has its local time (`<ts>`)
+  - an unknown client, e.g. unregistered after not polling for twice the
+    maximum response time or after a restart of ReGaHss, gets the answer
+    `<error>unknown client</error>` (before, an empty answer or one
+    without changes), so that it can register again; a poll waiting while
+    its client is unregistered gets this answer at once
+  - changes lost because the buffer of a client was full are reported by
+    `<lost>n</lost>` with the next poll, so that the client can read all
+    values again
+  - `"sysvars"` subscribes all system variables, also the ones created
+    later, and the IDs can be separated by tabs (e.g. the result of
+    `EnumIDs()`) or spaces besides commas
+  - `ClientPollData()` in the script of a program, alarm or mapping answers
+    at once with `<error>not allowed in programs</error>` instead of
+    blocking the execution of the programs for up to the maximum response
+    time of the client
+  - the values buffered for a removed client are not delivered to the next
+    client of its slot any more, and the registrations and subscriptions
+    are protected against concurrent changes by the event thread
+  (cf. [OpenCCU/OpenCCU#258](https://github.com/OpenCCU/OpenCCU/issues/258))
+
+## R1.00.0388.0277 (2026-11-30)
+
+* add the condition "any value" of programs (`ConditionType(16)`), met by
+  each value of its data point or system variable, e.g. to execute a
+  program on each position of a window handle or on each new temperature
+  without a condition for each value. The trigger of the condition decides
+  when it triggers the program: "on change" (4) when the value of the event
+  differs from the value before it, "on update" (13) on each event and
+  "check only" (15) never. Before, `ConditionType(16)` compared the current
+  value of the data point with its previous value, also when the program
+  was triggered by another data point, and could read a newer value than
+  the one of the event. Programs now get the value before the event with
+  it, like the value of the event.
+  (cf. [OpenCCU/OpenCCU#1157](https://github.com/OpenCCU/OpenCCU/issues/1157))
+* fix the option "logged" (`DPArchive()`) of internal system variables
+  ("Settings > System variables" with "Show internal system variables"),
+  which could not be switched on: it was silently ignored and the
+  checkbox was cleared again on the next visit of the page. Internal
+  system variables can now be logged in the system protocol like the
+  other ones. Switching on the logging of a channel still leaves out its
+  internal data points, e.g. the helper system variables of a device.
+  (cf. [OpenCCU/OpenCCU-Base#410](https://github.com/OpenCCU/OpenCCU-Base/issues/410))
+
+## R1.00.0388.0276 (2026-11-29)
+
+* fix a program with a condition on a key press (or another data point of
+  an action, e.g. the timer event of a CUxD timer) never being executed if
+  the condition had the trigger "check only", e.g. left from a data point
+  selected before in the same condition in the WebUI, which does not show
+  the trigger for a key: the data point was not registered as trigger of
+  the program, so the condition could never be met. A data point of an
+  action is now always a trigger of the program, which also repairs
+  existing programs, and selecting a data point of an action instead of
+  another data point or system variable (`LeftVal()`) sets the trigger of
+  a new condition of a key.
+  (cf. [OpenCCU/OpenCCU#4811](https://github.com/OpenCCU/OpenCCU/issues/4811))
+* fix time modules due at the first second after the hour skipped by the
+  change to daylight saving time, e.g. a time module of 03:00: on the day of
+  the change the program was not executed, as only the time modules of the
+  skipped hour (which are triggered at 03:00) were triggered before the
+  timers were updated for the new time. Now the time modules due until the
+  current time are triggered. When the timers are moved to the new time,
+  every second one was also left with its old time; they are removed now.
+  ([#67](https://github.com/OpenCCU/ReGaHss/pull/67))
+
+## R1.00.0388.0275 (2026-11-29)
+
+* fix the conditions of programs checking a new time module right after
+  the timers were updated (e.g. after saving the program or by
+  `dom.RTUpdate()`): until the timer thread had initialized the time
+  module, it was never in its time range ("interface pointer are not
+  initialized" in the log). The condition now initializes it on demand,
+  like `Next()` does.
+  ([#66](https://github.com/OpenCCU/ReGaHss/pull/66))
+* add an offset of the end of the time ranges from sunrise or sunset:
+  `tm.CalEndOffset(seconds)` (-43200 to 43200, default 0: none) moves the
+  end of a time range from sunrise (sunset) or from sunset (sunrise of the
+  next day) without duration, e.g. from 30 minutes before sunset until 30
+  minutes after sunrise. Before, only the begin could be moved. With a
+  duration, the duration applies. It is saved with the time module (an
+  earlier version ignores it). `tm.CalStartOffset(seconds)` gets and sets
+  the offset of the begin likewise as one value (negative: before), which
+  is kept as the sun offset type and the time of the time module.
+  (cf. [OpenCCU/OpenCCU#1245](https://github.com/OpenCCU/OpenCCU/issues/1245))
+
+## R1.00.0388.0274 (2026-11-28)
+
+* the random offset of the time modules (`tm.CalRandomOffset(seconds)`)
+  now also moves the time ranges: each range is moved as a whole, its
+  begin and its end by the same random offset between -seconds and
+  +seconds, and the conditions of the programs check the moved range. This
+  also applies to the full-day ranges and the ranges from sunrise or sunset,
+  whose begins and ends were moved independently of each other before, and
+  to periodic time modules limited to a time range of the day.
+  (cf. [OpenCCU/OpenCCU#1283](https://github.com/OpenCCU/OpenCCU/issues/1283))
+* the random offsets of a time module (`tm.CalRandomOffset(seconds)`) also
+  depend on a random value of the time module, created when its random
+  offset is set the first time and saved with it, so that they differ
+  between systems and cannot be computed in advance from the time module.
+  A time module whose random offset was set with R1.00.0388.0273 gets it
+  when its random offset is set again.
+  (cf. [OpenCCU/OpenCCU#1283](https://github.com/OpenCCU/OpenCCU/issues/1283))
+
+## R1.00.0388.0273 (2026-11-27)
+
+* add a random offset to the time modules: `tm.CalRandomOffset(seconds)`
+  (0 to 86400, default 0: none) moves each trigger time of a time module
+  without duration (once, periodic or a series, also astro) by a random
+  offset between -seconds and +seconds, e.g. for a presence simulation or to
+  spread the load of time modules at the same time. The offset of a trigger
+  time is computed from the time module and its regular time, so that it is
+  the same for each computation and after a restart: `Next()` returns the
+  actual next trigger time, the programs are executed once at it and their
+  conditions check the regular time. It is saved with the time module (an
+  earlier version ignores it). The time ranges are not moved.
+  (cf. [OpenCCU/OpenCCU#1283](https://github.com/OpenCCU/OpenCCU/issues/1283))
+* fix time modules which were not triggered if the timers were updated in
+  the second they were due (e.g. by saving, activating or deactivating a
+  program with a time module, a repeated alarm message or `dom.RTUpdate()`
+  in a script; up to R1.00.0388.0269 also by each trigger of an inactive
+  program with a time module by a data point or system variable of its
+  conditions): the timers due by now were discarded without being triggered
+  and only their next times were used, so that e.g. a program triggered
+  daily at a point in time was not executed on that day. The due timers are
+  now triggered before the timers are updated.
+  (cf. [OpenCCU/OpenCCU#4809](https://github.com/OpenCCU/OpenCCU/issues/4809))
+* add methods for the delayed write jobs of an object in scripts (e.g. by
+  `obj.State(value, ms)` or the delayed destinations of programs, which are
+  kept at their data point or system variable): `obj.Schedules()` returns
+  their number, `obj.ScheduleTimes()` their remaining times in ms and
+  `obj.ScheduleStates()` their values (separated by tabs, the next first;
+  with an index the one of a single write job, -1 or empty for an invalid
+  index), `obj.DeleteSchedule(n)` deletes one without executing it (without
+  index all of the object) and `obj.EditSchedule(n, ms)` sets its remaining
+  time (0: execute immediately). Before, a script could neither see nor
+  change them. The delayed scripts of programs are not included.
+  (cf. [OpenCCU/OpenCCU#887](https://github.com/OpenCCU/OpenCCU/issues/887))
+* add methods moving the parts of a program within the program in scripts:
+  `rule.RuleMoveCondition(cnd)` moves a condition to the rule `rule`,
+  `cnd.CndMoveSingle(sc)` a single condition to the condition `cnd` and
+  `dst.DestMoveSingle(sd)` a single destination to the destination `dst`
+  (the part as object, ID or ID as text). The part is kept (same ID and
+  settings), appended at the end (its position can be changed with
+  `MoveObject()`) and gets its new parent (`CndParent()`,
+  `ConditionParent()`, `DestinationParent()`). Before, the parts could only
+  be moved by removing their IDs from the ID array of their parent and adding
+  them to another one, which kept their old parent, so that the WebUI edited
+  the wrong condition or destination. Parts of another program (or of the
+  copy of a program the WebUI edits) are not moved; this and an object of
+  another type are logged as warning.
+  (cf. [OpenCCU/OpenCCU#1081](https://github.com/OpenCCU/OpenCCU/issues/1081))
+* add access to the entries of value lists (system variables and data
+  points of type integer with subtype enum) in scripts: `dp.ValueName()` now
+  also returns the entry of the current value of a value list (before only
+  the name of a logic value, empty for value lists), `dp.ValueName(index)`
+  returns the entry of an index and the new `dp.ValueIndex(name)` the index
+  of an entry (-1 if not found), instead of e.g.
+  `sv.ValueList().StrValueByIndex(";", sv.Value())`. `dp.State(text)` sets a
+  value list to the entry `text` (before, a text was not set), a number (also
+  as text) is still taken as index. An unknown text and an index outside of
+  the value list (which is still set) are logged as warning.
+  (cf. [OpenCCU/OpenCCU#440](https://github.com/OpenCCU/OpenCCU/issues/440))
+* add the optional parameters start position and number of the occurrence
+  to the string method `Find()`: `s.Find(key, start)` searches from the
+  position `start` (e.g. to find all occurrences one after another with
+  `p = s.Find(key, p + 1)`), `s.Find(key, start, n)` returns the position of
+  the n-th occurrence from `start`, e.g. `"<td>key</td><td>value</td>"
+  .Find("<td>", 0, 2)` returns 12; -1 if not found. `s.Find(key)` is
+  unchanged. Before, the script ended with an error for more than one
+  parameter, and searching after a position needed copies of the string
+  with `Substr()`.
+  (cf. [OpenCCU/OpenCCU#346](https://github.com/OpenCCU/OpenCCU/issues/346))
+* add the string method `StringBetween(start, end)`, which returns the text
+  between the first occurrence of `start` and the first occurrence of `end`
+  after it, e.g. `"<td>key</td><td>value</td>".StringBetween("<td>",
+  "</td>")` returns `key`. An empty `start` means the beginning, an empty
+  `end` the end of the string; if `start` or `end` is not found, the result
+  is empty.
+  (cf. [OpenCCU/OpenCCU#527](https://github.com/OpenCCU/OpenCCU/issues/527))
+
+## R1.00.0388.0272 (2026-11-26)
+
+* fix variables declared as `idarray` in a script (e.g. `idarray a;
+  a.Add(obj);`): such a variable referred to no ID array, so that its
+  methods (`Add()`, `Count()`, `Remove()`, `GetAt()`, `EnumIDs()`, ...) and
+  `foreach` ended the script with an error. It now refers to an empty ID
+  array of the script engine, which is freed with the variables of the
+  script (a new declaration of the variable empties it). An ID array set as
+  session variable shared with other scripts, or as `_result` of a script, is
+  kept as the text of its IDs. Also, an ID array set as session variable by
+  a remote request (`/rega.exe`) kept only its first ID (the IDs were parsed
+  as number).
+  (cf. [OpenCCU/OpenCCU#536](https://github.com/OpenCCU/OpenCCU/issues/536))
+* fix a program with a condition "on change" ("bei Änderung") being executed
+  at the first trigger although the result of its condition did not change,
+  e.g. a program "system variable less than 10" when the variable was
+  updated or changed from 8 to 9 (or its "else" activity when it stayed
+  above 10). This happened at the first trigger after the start of ReGaHss
+  for a program not executed at the start (`ExecuteOnStartup()`, "autostart"
+  in the WebUI), for a new program, after activating a program and for a
+  condition added to a program: the program is no longer executed in these
+  cases since R1.00.0388.0267, so that its conditions did not know their
+  result before the first trigger and took it as a change. The conditions
+  are now evaluated in these cases without executing the program, also
+  those of the "else if" parts.
+  (cf. [OpenCCU/OpenCCU#4800](https://github.com/OpenCCU/OpenCCU/issues/4800))
+* stop marking the object model as modified at each start of ReGaHss and
+  each time the start page of the WebUI is loaded, which made it be saved
+  again shortly afterwards (`CheckModifiedCycle`, 10 minutes by default) and
+  `dom.IsDOMModified()` return true: reading `InterfacesList.xml` at the start
+  only sets the modified flag if it changes the interfaces (logged then), the
+  timers initialized for the programs at the start do not set it, and the
+  setters of the system settings (e.g. `system.LoginPage()`, which the start
+  page sets each time it is loaded) only set it if the value changes.
+  ([#55](https://github.com/OpenCCU/ReGaHss/pull/55))
+* fix the login of the WebUI when all sessions (`SessionMaxCount`) are used:
+  ReGaHss sent three responses on the connection (the page "Zuviele
+  gleichzeitige Verbindungen!!", the page of an invalid session and a
+  redirect to the login), of which the browser showed the first one. It now
+  sends a single page with the status 503 (was 500) and `Retry-After: 60`,
+  reading "Es sind zu viele Sitzungen gleichzeitig angemeldet. Bitte später
+  erneut versuchen." with the link "Erneut versuchen", or the English text
+  if the browser prefers English to German (`Accept-Language`). The message
+  in the log is a warning now (was info).
+  ([#54](https://github.com/OpenCCU/ReGaHss/pull/54))
+* escape the values of the variables in the response of `/rega.exe` (e.g.
+  "Skript testen" of the WebUI, tclrega) in one pass instead of with five
+  replacements, which copied each value five times and searched each
+  occurrence of a character to escape on its own; the response is
+  unchanged. With AddressSanitizer this took minutes for a value of some
+  MiB of quotes.
+  ([#53](https://github.com/OpenCCU/ReGaHss/pull/53))
+* fix undefined behavior of the thread polling data points (reported by
+  UBSan in the CI): it cast each object of the data point list to a data
+  point before checking its type, also an object being deleted by another
+  thread at this time. It now only gets the data points of the list. Also,
+  a data point due for polling is polled right away again instead of after
+  waiting one more second (the thread only waited for its stop event).
+  ([#52](https://github.com/OpenCCU/ReGaHss/pull/52))
+
+## R1.00.0388.0271 (2026-11-25)
+
+* add `system.DeleteSessionVar(name)`, which deletes a session variable
+  (returns true if it existed), and `system.ListSessionVars()`, which
+  returns the names of the session variables (sorted, separated by tabs, so
+  that they can be iterated with `foreach`). The scripts of programs,
+  alarms and mappings share their session variables; a remote request
+  (`/rega.exe`, e.g. "Skript testen" of the WebUI) now also gets, sets and
+  deletes them (`SetSessionVar()`, `GetSessionVar()`, `IsSessionVar()`,
+  `DeleteSessionVar()`, `ListSessionVars()`), so that they can be checked
+  there. With `ScriptVariableScope=global` (default) only the variables set
+  with `system.SetSessionVar()` are session variables: a remote request
+  neither gets nor changes the other variables of the scripts of the
+  programs. A session variable set by a remote request is kept after the
+  request (before, it only existed for the request, which still has it as
+  its own variable, too); an array, XML or persistent object is kept as
+  text. The pages of the WebUI keep their own session variables (named
+  `session...`) with the session of the WebUI as before and do not get the
+  ones of the programs; `DeleteSessionVar()` also removes them from the
+  session (not `sessionId`, `sessionUserID` and `sessionUserName`), and
+  `ListSessionVars()` returns their names.
+  (cf. [OpenCCU/OpenCCU#4485](https://github.com/OpenCCU/OpenCCU/issues/4485))
+* add the string methods `HtmlEncode()`, `HtmlEncodeKeepEntities()` and
+  `JsEncode()`, which replace the chains of `Replace()` calls the WebUI
+  uses to escape texts. `HtmlEncode()` encodes `&`, `<`, `>`, `"` and `'`
+  as `&amp;`, `&lt;`, `&gt;`, `&quot;` and `&#39;`, so that the text can be
+  written into HTML text and quoted attribute values.
+  `HtmlEncodeKeepEntities()` does the same, but keeps the character
+  references a text already contains (e.g. `&#176;`, `&#xB0;`, `&deg;`),
+  for texts like units which are written as HTML. `JsEncode()` encodes `\`,
+  `'`, `"`, `<`, `>`, `&` and the control characters (e.g. line breaks) as
+  `\xNN`, so that the text can be written into a JavaScript string literal
+  in single or double quotes, both in a `<script>` element and in an event
+  handler attribute such as `onclick`. Like for `Replace()`, a result longer
+  than 32 MiB ends the script with a script runtime error.
+  (cf. [OpenCCU/OpenCCU-Base#419](https://github.com/OpenCCU/OpenCCU-Base/pull/419))
+
+## R1.00.0388.0270 (2026-11-24)
+
+* fix the modified flag of the object model being set again shortly after it
+  was saved: an inactive program with a time module was deactivated again at
+  each trigger by a data point or system variable of its conditions, which
+  updated the timers and set the modified flag each time, even though its
+  time modules were already disabled, so that `dom.IsDOMModified()` stayed
+  true and the object model was saved again and again. Only enabled time
+  modules are now disabled (and the timers updated). Activating or
+  deactivating a program with `Active()` now sets the modified flag if the
+  state changes, also for a program without a time module.
+  (cf. [OpenCCU/OpenCCU#4791](https://github.com/OpenCCU/OpenCCU/issues/4791))
+* mark the error page of an invalid or expired session for the WebUI, which
+  loads it into its content area: the message is wrapped in an element with
+  the id `sessionInvalid` (styled by the WebUI), and the message and the
+  link have the keys of their translations (`sessionInvalid`,
+  `sessionInvalidLogin`) as name, so that the WebUI can show them in its
+  language. The message now reads "Die Sitzung ist ungültig oder
+  abgelaufen!" (was "Sitzung ungültig oder abgelaufen!") and the link "Neu
+  anmelden" (was "Weiter"); its target and the status of the page are
+  unchanged, as are the other error pages.
+  (cf. [OpenCCU/OpenCCU-Base#415](https://github.com/OpenCCU/OpenCCU-Base/pull/415))
+* add a warning at the start of ReGaHss for each condition and activity of a
+  program with settings which are invalid for its data point, system
+  variable or time module, e.g. left by editing the program in an earlier
+  version (see the entry below): the comparison or trigger of a condition,
+  the index of an entry of a value list or a number outside of the range
+  of a system variable. The warning names the program, the condition or
+  activity and the invalid setting; the settings are not corrected, as
+  this could change what the program does. A condition on a key press is
+  not reported, as it is evaluated like a new one.
+  (cf. [OpenCCU/OpenCCU#4775](https://github.com/OpenCCU/OpenCCU/issues/4775), [OpenCCU/OpenCCU#4776](https://github.com/OpenCCU/OpenCCU/issues/4776))
+* fix programs which no longer worked correctly after a condition or an
+  activity was edited: changing the data point or system variable of a
+  condition kept its trigger and comparison, e.g. "on change" after a key
+  was selected (the program was only executed at the first key press),
+  "greater than" after a logic value was selected (the condition was met
+  by the other value) or the index of an entry of another value list
+  (never met), and changing the system variable of an activity kept the
+  value, e.g. the index of an entry of another value list or a number
+  outside of the range of the new system variable. The settings of a
+  condition (LeftVal(), LeftValType()) and of an activity (DestinationDP())
+  now correct the values which are invalid for the new data point or system
+  variable, in the WebUI as well as in scripts, and keep the valid ones.
+  Changing the kind of a condition (device, system variable, time) resets
+  its trigger and comparison.
+  (cf. [OpenCCU/OpenCCU#4775](https://github.com/OpenCCU/OpenCCU/issues/4775), [OpenCCU/OpenCCU#4776](https://github.com/OpenCCU/OpenCCU/issues/4776))
+* fix a program with a condition on a key press (or another data point of
+  an action, e.g. the timer event of a CUxD timer) only being executed at
+  the first key press, or never: the condition kept the trigger ("on
+  change") or the comparison (e.g. "in the range of") of a data point or
+  system variable selected before in the WebUI, which is not shown for a
+  key. A condition on a key press is now always evaluated like a new one
+  (each key press triggers the program, whatever the trigger and the
+  comparison of the condition are), which also repairs existing programs.
+  (cf. [OpenCCU/OpenCCU#4775](https://github.com/OpenCCU/OpenCCU/issues/4775), [OpenCCU/OpenCCU#4422](https://github.com/OpenCCU/OpenCCU/issues/4422))
+
 ## R1.00.0388.0269 (2026-11-11)
 
 * fix the setters BreakOnRestart(value) of a rule destination and

@@ -224,18 +224,76 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install Tcl
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends tcl
+
       - name: Run WebUI tests
         run: >-
           node --test
           tests/webui/test-proofandsetvalue.js
           tests/webui/test-rega-escapestring.js
           tests/webui/test-translate.js
+          tests/webui/test-easymode-translate.js
           tests/webui/test-programs-else-rule.js
+          tests/webui/test-program-sort.js
           tests/webui/test-sysvar-html.js
           tests/webui/test-keyboard-buttons.js
           tests/webui/test-sysvar-string-dialog.js
           tests/webui/test-sysvar-value-dialog.js
           tests/webui/test-updatecontent-queue.js
+          tests/webui/test-extended-description.js
+          tests/webui/test-teachin-input.js
+          tests/webui/test-lgw-serial.js
+          tests/webui/test-dialog-resize.js
+          tests/webui/test-syslog-server.js
+          tests/webui/test-file-button.js
+          tests/webui/test-error-pages.js
+          tests/webui/test-multimode-input.js
+          tests/webui/test-edit-script.js
+          tests/webui/test-editscript-placeholders.js
+          tests/webui/test-valuechange-api.js
+          tests/webui/test-timemodule-weekly.js
+          tests/webui/test-timemodule-range.js
+          tests/webui/test-linkpeerlist.js
+          tests/webui/test-devicelist-tree.js
+          tests/webui/test-programlist.js
+          tests/webui/test-insert-value.js
+          tests/webui/test-logging-levels.js
+          tests/webui/test-statusdisplay-defaults.js
+          tests/webui/test-program-visibility.js
+          tests/webui/test-hmip-display-text.js
+          tests/webui/test-hmip-weekly-program.js
+          tests/webui/test-rega-encode.js
+          tests/webui/test-led-brightness.js
 
       - name: Check ReGa scripts in bin/
         run: python3 tests/test-hm-scripts.py -v
+
+      - name: Check device descriptions
+        run: python3 tests/test-devicetypes.py -v
+
+  changelog-links:
+    name: Changelog links
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Code
+        # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Test the changelog link check
+        run: python3 tests/test-changelog-links.py -v
+
+      # every new or reworded changelog entry must link its pull request,
+      # issue or commit, which the release notes show for the entry
+      - name: Check the links of new changelog entries
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/check-changelog-links.py "${BASE_SHA}" HEAD

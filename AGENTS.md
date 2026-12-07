@@ -29,7 +29,29 @@ node --test tests/webui/test-proofandsetvalue.js       # WebUI ProofAndSetValue(
 node --test tests/webui/test-rega-escapestring.js      # WebUI ReGa.escapeString() tests
 node --test tests/webui/test-translate.js               # WebUI translateString() tests
 node --test tests/webui/test-programs-else-rule.js     # WebUI program editor ELSE rule tests
+node --test tests/webui/test-program-sort.js           # WebUI program editor drag and drop sorting tests
+node --test tests/webui/test-extended-description.js   # WebUI getExtendedDescription() tests
+node --test tests/webui/test-lgw-serial.js             # WebUI LAN gateway serial number check tests
+node --test tests/webui/test-syslog-server.js          # WebUI syslog server address check tests (JS and Tcl)
+node --test tests/webui/test-file-button.js            # WebUI file upload button markup tests (Tcl)
+node --test tests/webui/test-error-pages.js            # WebUI "please wait" error pages: hint without translation, readiness check
+node --test tests/webui/test-multimode-input.js        # WebUI multi mode input channels: rows of the operation mode per channel (Tcl)
+node --test tests/webui/test-edit-script.js            # WebUI script editor: the stored script is HTML encoded into its textarea
+node --test tests/webui/test-linkpeerlist.js           # WebUI list of direct links: merged sender/receiver cells (Tcl)
+node --test tests/webui/test-devicelist-tree.js        # WebUI device list: tree state and its footer button
+node --test tests/webui/test-programlist.js            # WebUI program list: setting to show system internal programs
+node --test tests/webui/test-insert-value.js           # WebUI dialog for the value of a program activity: editor preset with the value
+node --test tests/webui/test-logging-levels.js         # WebUI logging settings: log levels of rfd/hs485d while not running (Tcl)
+node --test tests/webui/test-statusdisplay-defaults.js  # WebUI status display presets of program activities match their dialog
+node --test tests/webui/test-program-visibility.js      # WebUI program list and favorites: programs set visible/operable
+node --test tests/webui/test-hmip-display-text.js       # WebUI HmIP display tile texts (MAIN_TEXT/SUB_TEXT) as UTF-8 (Tcl)
+node --test tests/webui/test-hmip-weekly-program.js     # HmIP weekly editor astro selection and entry limits
+node --test tests/webui/test-rega-encode.js            # WebUI ReGa.encode(): characters beyond ISO-8859-1 as "?"
+node --test tests/webui/test-led-brightness.js          # WebUI advanced settings: brightness of the radio LED (Tcl)
 python3 tests/test-hm-scripts.py                       # bin/hm_* equal src/webui/rega/bin/hm_*
+python3 tests/test-devicetypes.py                      # device XMLs parse, devdescr images exist
+python3 tests/test-changelog-links.py                  # changelog link check tests
+python3 scripts/check-changelog-links.py origin/main   # new changelog entries link their change
 ```
 
 Always pass `-DDEPLOY_TO_REPO=OFF` (or use the `Makefile`), otherwise the build
@@ -92,11 +114,15 @@ what you could and could not test.
   changes, in the style of the existing entries: what was wrong or what is
   new, written for users, with links to the pull request and the fixed
   issue, and the GitHub user names of its human authors at the end of that
-  parenthesis (`([#1](…), fixes [#2](…), @a, @b)`; `(@a)` for an entry
-  without links): the author of the pull request and the human co-authors
-  of its commits. Never name bots, AI
-  agents or language models (e.g. `Copilot`, `github-actions[bot]`); for a
-  pull request opened by one, name the human who requested it. A change of
+  parenthesis (`([#1](…), fixes [#2](…), @a, @b)`): the author of the pull
+  request and the human co-authors of its commits. Every entry links at
+  least one pull request, issue or commit on GitHub in that final
+  parenthesis (a change from another repository links its pull request
+  there, e.g. `[homematicip#15](…)`, or its commit); CI checks this for
+  every new or reworded entry with `scripts/check-changelog-links.py`.
+  Never name bots, AI agents or language models (e.g. `Copilot`,
+  `github-actions[bot]`); for a pull request opened by one, name the human
+  who requested it. A change of
   a library goes into the library's changelog, not into those of the
   programs using it. A version bump renames `## Unreleased` to
   `## <version> (<date>)`; for `webui`, `devicetypes` and `hmipserver`, which
